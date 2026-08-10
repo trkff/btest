@@ -204,7 +204,29 @@ def open_position(client: BaseExchangeClient, signal: dict, size_usd: float, cfg
         else:
             tp_price = round_price(avg_px - (atr * tp_mult), sz_decimals)
             sl_price = round_price(avg_px + (atr * sl_mult), sz_decimals)
+            
+                # Limite máximo de stop loss: 0.79%
+        # Não muda a estratégia. Só impede o SL de ficar mais longe que -0.79%.
+        max_stop_loss_pct = 0.0079  # 0.79%
 
+        if is_buy:
+            max_allowed_sl = round_price(avg_px * (1 - max_stop_loss_pct), sz_decimals)
+
+            if sl_price < max_allowed_sl:
+                log.warning(
+                    f"[{asset}] SL limitado para máximo -0.79%: "
+                    f"SL original={sl_price:.4f}, SL novo={max_allowed_sl:.4f}"
+                )
+                sl_price = max_allowed_sl
+        else:
+            max_allowed_sl = round_price(avg_px * (1 + max_stop_loss_pct), sz_decimals)
+
+            if sl_price > max_allowed_sl:
+                log.warning(
+                    f"[{asset}] SL limitado para máximo -0.79%: "
+                    f"SL original={sl_price:.4f}, SL novo={max_allowed_sl:.4f}"
+                )
+                sl_price = max_allowed_sl
         signal_price = signal.get("signal_price")
         if signal_price:
             slip_pct = (avg_px - signal_price) / signal_price * 100
